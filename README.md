@@ -38,6 +38,17 @@ En una versión de OpenClaw con soporte MCP nativo, añade esta entrada a la sec
 |---|---|
 | `buscar_subvenciones` | `{"territorio":"ES62","administracion":"LOCAL","texto":"","pagina":0}` |
 | `consultar_convocatoria` | `{"codigo_bdns":"945274"}` |
+| `evaluar_encaje` | `{"codigo_bdns":"945384","perfil":{"actividad":"Actividades deportivas","proyecto":"Escuela deportiva"}}` |
+| `preparar_solicitud` | `{"codigo_bdns":"945404"}` |
+| `detectar_novedades` | `{"busqueda":{"territorio":"ES70","texto":"deporte"}}` |
+
+### Filtros y seguimiento
+
+En `buscar_subvenciones` puedes combinar `nominativas` (vacío, `excluir` o `solo`), `procedimiento` (`competitiva` o `directa`), `plazo` (`abierto`, `fin`, `futuro`, `bases`, `7` o `30`), `beneficiario` e `instrumento`. Estos dos últimos usan las etiquetas exactas de la BDNS. Los filtros avanzados se aplican a cada página del registro. Si sale vacía y `hasNext` es verdadero, continúa en la siguiente. El filtro de nominativas depende de su identificación en el título.
+
+Para vigilar una búsqueda, guarda en tu cliente los objetos `busqueda` y `revision` que devuelve `detectar_novedades`. En la siguiente consulta pasa la misma `busqueda` y la revisión como `anterior`. Cada comparación cubre una página y vuelve a comprobar los códigos de la revisión anterior. Informa de incorporaciones a esa página y de cambios en plazos y metadatos de documentos oficiales. No programa alertas ni comprueba cambios silenciosos del contenido de webs externas.
+
+El encaje compara un perfil anónimo con etiquetas oficiales y aporta citas de las bases para resolver cuestiones pendientes. La preparación de la solicitud analiza un PDF oficial adjunto de hasta 4 MB y las primeras 40 páginas. Puedes elegir otro adjunto con `documento`. Los escaneos, los textos ilegibles y las bases externas requieren revisión manual. Cada extracto incluye documento y página.
 
 El ejemplo busca convocatorias locales en Murcia. El territorio vacío consulta todos los ámbitos. El código `ES` selecciona el ámbito nacional. El esquema de la herramienta incluye las comunidades y ciudades autónomas. La paginación comienza en cero. La búsqueda incluye histórico y concesiones nominativas. Verifica beneficiarios y plazos en las bases oficiales antes de solicitar una ayuda.
 
@@ -51,6 +62,6 @@ uv run --with mcp==1.27.1 prueba.py
 
 ## Conexión remota
 
-En un cliente compatible con MCP Streamable HTTP, añade la URL `https://subvenciones.accountingspain.md/mcp`. El servicio es público, de solo lectura y no necesita clave. Cada petición se procesa sin conservar sesión. Solo se consultan los servicios públicos del buscador y sus fuentes oficiales.
+En un cliente compatible con MCP Streamable HTTP, añade la URL `https://subvenciones.accountingspain.md/mcp`. El servicio es público, de solo lectura y no necesita clave. Cada petición se procesa sin conservar sesión. El adaptador Python de stdio transmite las llamadas al mismo servidor remoto. Introduce únicamente perfiles anónimos.
 
 Para reconstruir el módulo de Cloudflare Workers, ejecuta `npm ci` y `npm run build`. El archivo resultante es `dist/worker.mjs`. En Cloudflare Workers, configura un Worker de módulos con ese archivo como módulo principal, compatibilidad Node.js (`nodejs_compat`) y dominio personalizado. El servidor Python local sigue disponible como transporte stdio.

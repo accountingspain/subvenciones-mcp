@@ -1,3 +1,4 @@
+import { registrar } from './mejoras.mjs';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js';
 import { z } from 'zod';
@@ -22,15 +23,19 @@ export default {
     if (request.method !== 'POST') return new Response(null, {status:405, headers:{Allow:'POST'}});
     const origin=request.headers.get('Origin');
     if (origin && origin !== new URL(request.url).origin) return new Response(null,{status:403});
-    const server = new McpServer({name:'subvenciones-accounting-spain',version:'1.0.0'});
-    server.registerTool('buscar_subvenciones',{
-      description:'Busca convocatorias de la BDNS en España, incluidas históricas y nominativas. Un territorio vacío incluye todos los ámbitos.',
-      inputSchema:{texto:z.string().max(200).default(''),territorio:z.enum(territorios).default(''),administracion:z.enum(['','LOCAL','AUTONOMICA','ESTADO','OTROS']).default(''),pagina:z.number().int().min(0).max(999999).default(0)}, annotations
-    },async ({texto,territorio,administracion,pagina})=>{
-      const datos=await consultar('busqueda',{q:texto,territorio,tipo:administracion,page:pagina});
-      for (const row of datos.content) row.fuente=fuente+row.numeroConvocatoria;
-      return resultado(datos);
-    });
+    const server = new McpServer({name:'subvenciones-accounting-spain',version:'1.1.0'});
+    const schema={texto:z.string().max(200).default(''),territorio:z.enum(territorios).default(''),administracion:z.enum(['','LOCAL','AUTONOMICA','ESTADO','OTROS']).default(''),pagina:z.number().int().min(0).max(999999).default(0),
+      nominativas:z.enum(['','excluir','solo']).default(''),procedimiento:z.enum(['','competitiva','directa']).default(''),plazo:z.enum(['','abierto','fin','futuro','bases','7','30']).default(''),beneficiario:z.string().max(200).default(''),instrumento:z.string().max(200).default('')};
+    async function buscar({texto,territorio,administracion,pagina,nominativas,procedimiento,plazo,beneficiario,instrumento}){
+      const avanzado=Boolean(nominativas||procedimiento||plazo||beneficiario||instrumento);
+      const params={q:texto,territorio,tipo:administracion,page:pagina};
+      if(avanzado)Object.assign(params,{nominativas,proc:({competitiva:'comp',directa:'dir'})[procedimiento]||'',plazo,benef:beneficiario,ins:instrumento});
+      const datos=await consultar(avanzado?'avanzada':'busqueda',params);
+      for(const row of datos.content)row.fuente=fuente+row.numeroConvocatoria;
+      return datos;
+    }
+    server.registerTool('buscar_subvenciones',{description:'Busca en España. Plazo 7/30: vencen en esos días. Beneficiario e instrumento usan la etiqueta BDNS exacta. Nominativas identificadas en el título. Una página filtrada vacía puede tener hasNext=true.',inputSchema:schema,annotations},async params=>resultado(await buscar(params)));
+    registrar(server,schema,buscar,resultado,annotations);
     server.registerTool('consultar_convocatoria',{
       description:'Consulta beneficiarios, territorio, procedimiento y plazos por código BDNS. Comprueba los plazos relativos en las bases.',
       inputSchema:{codigo_bdns:z.string().regex(/^[0-9]{1,10}$/)}, annotations
