@@ -48,3 +48,9 @@ Los filtros y la consulta de búsqueda se transmiten a la API de Accounting Spai
 ```sh
 uv run --with mcp==1.27.1 prueba.py
 ```
+
+## Conexión remota
+
+En un cliente compatible con MCP Streamable HTTP, añade la URL `https://subvenciones.accountingspain.md/mcp`. El servicio es público, de solo lectura y no necesita clave. Cada petición se procesa sin conservar sesión. Solo se consultan los servicios públicos del buscador y sus fuentes oficiales.
+
+Para reconstruir el módulo de Cloudflare Workers, ejecuta `npm ci` y `npm run build`. El archivo resultante es `dist/worker.mjs`. En Cloudflare Workers, configura un Worker de módulos con ese archivo como módulo principal, compatibilidad Node.js (`nodejs_compat`) y dominio personalizado. El servidor Python local sigue disponible como transporte stdio.
