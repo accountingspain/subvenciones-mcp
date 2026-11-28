@@ -7,7 +7,7 @@ Servidor MCP de solo lectura para consultar convocatorias de subvenciones de Esp
 Clona este repositorio y entra en su directorio.
 
 ```sh
-git clone https://github.com/jdjimenez19/subvenciones-mcp.git
+git clone https://github.com/accountingspain/subvenciones-mcp.git
 cd subvenciones-mcp
 ```
 
