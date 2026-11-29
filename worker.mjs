@@ -3,7 +3,7 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js';
 import { z } from 'zod';
 
-const api = 'https://www.accountingspain.com/diagnostico-alquiler-vacacional/api/subvenciones/';
+const api = 'https://www.accountingspain.com/subvenciones/api/';
 const fuente = 'https://www.infosubvenciones.es/bdnstrans/GE/es/convocatoria/';
 const territorios = ['', 'ES', 'ES61', 'ES24', 'ES12', 'ES53', 'ES70', 'ES13', 'ES41', 'ES42', 'ES51', 'ES52', 'ES43', 'ES11', 'ES30', 'ES62', 'ES22', 'ES21', 'ES23', 'ES63', 'ES64'];
 const annotations = {readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true};

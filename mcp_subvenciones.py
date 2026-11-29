@@ -12,7 +12,7 @@ from mcp.client.streamable_http import streamable_http_client
 from mcp.server.lowlevel import Server
 from mcp.server.stdio import stdio_server
 
-URL = "https://subvenciones.accountingspain.md/mcp"
+URL = "https://www.accountingspain.com/subvenciones/mcp"
 server = Server("Subvenciones Accounting Spain")
 
 

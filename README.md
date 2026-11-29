@@ -62,6 +62,6 @@ uv run --with mcp==1.27.1 prueba.py
 
 ## Conexión remota
 
-En un cliente compatible con MCP Streamable HTTP, añade la URL `https://subvenciones.accountingspain.md/mcp`. El servicio es público, de solo lectura y no necesita clave. Cada petición se procesa sin conservar sesión. El adaptador Python de stdio transmite las llamadas al mismo servidor remoto. Introduce únicamente perfiles anónimos.
+En un cliente compatible con MCP Streamable HTTP, añade la URL `https://www.accountingspain.com/subvenciones/mcp`. El servicio es público, de solo lectura y no necesita clave. Cada petición se procesa sin conservar sesión. El adaptador Python de stdio transmite las llamadas al mismo servidor remoto. Introduce únicamente perfiles anónimos.
 
 Para reconstruir el módulo de Cloudflare Workers, ejecuta `npm ci` y `npm run build`. El archivo resultante es `dist/worker.mjs`. En Cloudflare Workers, configura un Worker de módulos con ese archivo como módulo principal, compatibilidad Node.js (`nodejs_compat`) y dominio personalizado. El servidor Python local sigue disponible como transporte stdio.
