@@ -1,5 +1,6 @@
 import { getDocumentProxy } from 'unpdf';
 import { z } from 'zod';
+import { interpretarPlazo } from './plazos.mjs';
 
 const api = 'https://www.infosubvenciones.es/bdnstrans/api/';
 const fuente = 'https://www.infosubvenciones.es/bdnstrans/GE/es/convocatoria/';
@@ -59,7 +60,7 @@ async function leerBases(d, seleccionado) {
   return datos;
 }
 
-export function clasificar(d,perfil){
+export function clasificar(d,perfil,ahora){
   const cumple=[], no_cumple=[], pendiente=[];
   for(const [campo,lista] of [['beneficiario',etiquetas(d.tiposBeneficiarios)],['actividad',etiquetas(d.sectores)],['territorio',etiquetas(d.regiones)]]){
     const valor=perfil[campo];
@@ -68,10 +69,18 @@ export function clasificar(d,perfil){
     const region=/^ES[0-9A-Z]{0,4}$/.test(valor) && lista.some(x=>{const c=x.split(' - ')[0];return c==='ES'||valor===c||valor.startsWith(c)&&c.startsWith('ES')});
     (coincide||region?cumple:pendiente).push({criterio:campo,perfil:valor,registro:lista});
   }
-  const hoy=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Madrid'}).format(new Date());
-  if(/^\d{4}-\d{2}-\d{2}/.test(d.fechaFinSolicitud??'') && d.fechaFinSolicitud.slice(0,10)<hoy)no_cumple.push({criterio:'Plazo ordinario vencido',fecha:d.fechaFinSolicitud});
+  const plazo=interpretarPlazo(d,ahora);
+  if(plazo.estado==='admision_con_penalizacion')no_cumple.push({
+    criterio:'Plazo ordinario vencido. Todavía se admite la solicitud con penalización.',
+    fecha:plazo.cierre_ordinario, admision_hasta:plazo.cierre_con_penalizacion
+  });
+  if(plazo.estado==='cerrado')no_cumple.push({
+    criterio:plazo.cierre_con_penalizacion?'Plazo definitivo cerrado':'Plazo ordinario vencido',
+    fecha:plazo.cierre_con_penalizacion??plazo.cierre_ordinario
+  });
+  if(plazo.estado==='por_verificar')pendiente.push({criterio:'Plazo de presentación. Revisar la fuente oficial.'});
   if(perfil.proyecto)pendiente.push({criterio:'Proyecto subvencionable',perfil:perfil.proyecto});
-  return {cumple,no_cumple,pendiente,alcance:'Coincidencias con la ficha. Contrastar el perfil con las citas y resolver los pendientes antes de afirmar elegibilidad.'};
+  return {cumple,no_cumple,pendiente,plazo,alcance:'Coincidencias con la ficha. Contrastar el perfil con las citas y resolver los pendientes antes de afirmar elegibilidad.'};
 }
 
 async function hash(valor){
@@ -96,7 +105,8 @@ export function registrar(server,schemas,buscar,resultado,annotations){
   });
   registrar('preparar_solicitud','Extrae del PDF oficial citas por página sobre documentación, anexos, sede, requisitos y plazos. Para revisar otro adjunto, indica su id.',{codigo_bdns:codigo,documento:codigo.optional()},async({codigo_bdns,documento})=>{
     const d=await oficial(codigo_bdns);const bases=await leerBases(d,documento);
-    return {fuente:fuente+codigo_bdns,sede:d.sedeElectronica,inicio:d.fechaInicioSolicitud||d.textInicio,fin:d.fechaFinSolicitud||d.textFin,...bases,pendiente_de_verificar:Object.keys(categorias).filter(k=>!bases.evidencias.some(x=>x.tema===k))};
+    const plazo=interpretarPlazo(d);
+    return {fuente:fuente+codigo_bdns,sede:d.sedeElectronica,inicio:d.fechaInicioSolicitud||d.textInicio,fin:plazo.cierre_ordinario,plazo,...bases,pendiente_de_verificar:Object.keys(categorias).filter(k=>!bases.evidencias.some(x=>x.tema===k))};
   });
   registrar('detectar_novedades','Compara una página de búsqueda con una revisión previa. Conserva la búsqueda y la revision devuelta en tu cliente y reenvíalas en la próxima consulta. La primera consulta establece la referencia.',{busqueda:z.object(schemas),anterior:muestra.optional()},async({busqueda,anterior})=>{
     const consulta=await hash(busqueda);

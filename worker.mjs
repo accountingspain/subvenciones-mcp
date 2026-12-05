@@ -1,3 +1,4 @@
+import { interpretarPlazo } from './plazos.mjs';
 import { registrar } from './mejoras.mjs';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js';
@@ -34,7 +35,7 @@ export default {
       for(const row of datos.content)row.fuente=fuente+row.numeroConvocatoria;
       return datos;
     }
-    server.registerTool('buscar_subvenciones',{description:'Busca en España. Plazo 7/30: vencen en esos días. Beneficiario e instrumento usan la etiqueta BDNS exacta. Nominativas identificadas en el título. Una página filtrada vacía puede tener hasNext=true.',inputSchema:schema,annotations},async params=>resultado(await buscar(params)));
+    server.registerTool('buscar_subvenciones',{description:'Busca en España. Los filtros 7/30 usan la fecha BDNS y no certifican el plazo ordinario. Beneficiario e instrumento usan la etiqueta BDNS exacta. Nominativas identificadas en el título. Una página filtrada vacía puede tener hasNext=true.',inputSchema:schema,annotations},async params=>resultado(await buscar(params)));
     registrar(server,schema,buscar,resultado,annotations);
     server.registerTool('consultar_convocatoria',{
       description:'Consulta beneficiarios, territorio, procedimiento y plazos por código BDNS. Comprueba los plazos relativos en las bases.',
@@ -42,7 +43,7 @@ export default {
     },async ({codigo_bdns})=>{
       const datos=await consultar('ficha',{bdns:codigo_bdns});
       if (String(datos.codigoBDNS)!==codigo_bdns) throw new Error('La ficha no coincide con el código solicitado.');
-      return resultado({...datos,fuente:fuente+codigo_bdns});
+      return resultado({...datos,fuente:fuente+codigo_bdns,plazo:interpretarPlazo(datos)});
     });
     const transport = new WebStandardStreamableHTTPServerTransport({sessionIdGenerator:undefined,enableJsonResponse:true});
     await server.connect(transport);
